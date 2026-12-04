@@ -1,0 +1,187 @@
+name: Release Desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Target platform'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - macos
+          - linux
+          - windows
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      notes: ${{ steps.changelog.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set build matrix
+        id: set-matrix
+        env:
+          PLATFORM: ${{ github.event.inputs.platform || 'all' }}
+        run: |
+          if [ "$PLATFORM" = "macos" ]; then
+            echo 'matrix={"include":[{"platform":"macos-latest","args":"--target universal-apple-darwin"}]}' >> $GITHUB_OUTPUT
+          elif [ "$PLATFORM" = "linux" ]; then
+            echo 'matrix={"include":[{"platform":"ubuntu-22.04","args":""}]}' >> $GITHUB_OUTPUT
+          elif [ "$PLATFORM" = "windows" ]; then
+            echo 'matrix={"include":[{"platform":"windows-latest","args":""}]}' >> $GITHUB_OUTPUT
+          else
+            echo 'matrix={"include":[{"platform":"macos-latest","args":"--target universal-apple-darwin"},{"platform":"ubuntu-22.04","args":""},{"platform":"windows-latest","args":""}]}' >> $GITHUB_OUTPUT
+          fi
+
+      - name: Generate release notes
+        id: changelog
+        shell: bash
+        env:
+          NOTES_FILE: apps/website/src/content/changelog/${{ github.ref_name }}.md
+        run: |
+          if [ -f "$NOTES_FILE" ]; then
+            {
+              echo "notes<<EOF"
+              awk '/^---$/ { fences++; next } fences >= 2 { print }' "$NOTES_FILE"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -z "$PREV_TAG" ]; then
+            RAW=$(git log --pretty=format:"%s" HEAD)
+          else
+            RAW=$(git log --pretty=format:"%s" ${PREV_TAG}..HEAD)
+          fi
+
+          FEAT_FILE=$(mktemp)
+          FIX_FILE=$(mktemp)
+          OTHER_FILE=$(mktemp)
+
+          while IFS= read -r msg; do
+            [ -z "$msg" ] && continue
+            # Skip version bumps and internal-only commits
+            if echo "$msg" | grep -qiE "^(chore|ci|build|test|docs)(\(.+\))?:"; then
+              continue
+            fi
+            # Strip conventional commit prefix, then capitalize first letter
+            clean=$(echo "$msg" | sed -E 's/^[a-z]+(\([^)]*\))?!?:[[:space:]]*//')
+            clean=$(echo "$clean" | awk '{print toupper(substr($0,1,1)) substr($0,2)}')
+
+            if echo "$msg" | grep -qiE "^feat(\(.+\))?:"; then
+              echo "- ${clean}" >> "$FEAT_FILE"
+            elif echo "$msg" | grep -qiE "^fix(\(.+\))?:"; then
+              echo "- ${clean}" >> "$FIX_FILE"
+            else
+              echo "- ${clean}" >> "$OTHER_FILE"
+            fi
+          done <<< "$RAW"
+
+          echo "notes<<EOF" >> $GITHUB_OUTPUT
+          HAS_CONTENT=false
+
+          if [ -s "$FEAT_FILE" ]; then
+            echo "### New" >> $GITHUB_OUTPUT
+            echo "" >> $GITHUB_OUTPUT
+            cat "$FEAT_FILE" >> $GITHUB_OUTPUT
+            echo "" >> $GITHUB_OUTPUT
+            HAS_CONTENT=true
+          fi
+
+          if [ -s "$FIX_FILE" ]; then
+            echo "### Fixed" >> $GITHUB_OUTPUT
+            echo "" >> $GITHUB_OUTPUT
+            cat "$FIX_FILE" >> $GITHUB_OUTPUT
+            echo "" >> $GITHUB_OUTPUT
+            HAS_CONTENT=true
+          fi
+
+          if [ -s "$OTHER_FILE" ]; then
+            echo "### Improved" >> $GITHUB_OUTPUT
+            echo "" >> $GITHUB_OUTPUT
+            cat "$OTHER_FILE" >> $GITHUB_OUTPUT
+            echo "" >> $GITHUB_OUTPUT
+            HAS_CONTENT=true
+          fi
+
+          if [ "$HAS_CONTENT" = false ]; then
+            echo "Bug fixes and improvements." >> $GITHUB_OUTPUT
+          fi
+
+          echo "EOF" >> $GITHUB_OUTPUT
+          rm -f "$FEAT_FILE" "$FIX_FILE" "$OTHER_FILE"
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build desktop app
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Lets the DMG keep its background and icon layout on CI runners.
+          TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
+        with:
+          projectPath: apps/desktop
+          tauriScript: bunx tauri
+          args: ${{ matrix.args }}
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Pencilt ${{ github.ref_name }}'
+          releaseBody: ${{ needs.prepare.outputs.notes }}
+          releaseDraft: true
+          prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') || contains(github.ref_name, '-alpha') }}
+          uploadUpdaterJson: true

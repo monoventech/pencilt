@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta
+      name="description"
+      content="Pencilt is a markdown editor. Write in plain text, read it typeset like a book." />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' ipc: http://ipc.localhost capacitor: https://localhost; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://updates.pencilt.com https://api.github.com https://fonts.googleapis.com https://fonts.gstatic.com ipc: http://ipc.localhost tauri: https://tauri.localhost capacitor: https://localhost ws://localhost:* wss://localhost:*; frame-src 'none'; object-src 'none'; base-uri 'self'" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.svg?v=2" type="image/svg+xml" />
+    <link rel="icon" href="%sveltekit.assets%/brand/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="%sveltekit.assets%/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="%sveltekit.assets%/site.webmanifest" />
+    <meta name="theme-color" content="#fefcf8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)" />
+    <meta property="og:site_name" content="Pencilt" />
+    <meta property="og:title" content="Pencilt" />
+    <meta property="og:description" content="Write in plain text. Read it like a book." />
+    <meta property="og:image" content="https://app.pencilt.com/brand/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Pencilt logo and the line: Write in plain text. Read it like a book." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Pencilt</title>
+    <script>
+      ;(function () {
+        var theme = 'system'
+        try {
+          theme = JSON.parse(localStorage.getItem('pencilt:prefs') || '{}').theme || 'system'
+        } catch (e) {}
+        var dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        var root = document.documentElement
+        if (dark) root.classList.add('dark')
+        root.dataset.theme = dark ? 'dark' : 'light'
+        if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) {
+          root.style.setProperty('--traffic-lights', '78px')
+          root.dataset.macWindow = 'true'
+        }
+      })()
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

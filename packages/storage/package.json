@@ -1,0 +1,31 @@
+{
+  "name": "@pencilt/storage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tauri": "./src/tauri-fs.ts",
+    "./capacitor": "./src/capacitor-fs.ts"
+  },
+  "scripts": {
+    "build": "echo 'Build handled by consuming app'",
+    "check": "tsc --noEmit",
+    "clean": "rm -rf dist",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/filesystem": "^8.1.5",
+    "@tauri-apps/plugin-fs": "^2.7.1",
+    "idb": "^8.0.4",
+    "uuid": "^14.0.3"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.4",
+    "fake-indexeddb": "^6.2.8",
+    "typescript": "~6.0.3"
+  }
+}

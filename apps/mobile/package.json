@@ -1,0 +1,30 @@
+{
+  "name": "@pencilt/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run build:web && bun run prepare:native && bunx cap sync",
+    "build:web": "cd ../web && CAPACITOR_ENV=1 bun run build",
+    "prepare:native": "bun scripts/prepare.ts",
+    "sync": "bunx cap sync",
+    "open:ios": "bunx cap open ios",
+    "open:android": "bunx cap open android",
+    "clean": "rm -rf ios android"
+  },
+  "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/keyboard": "^8.0.6",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.2",
+    "@capacitor/ios": "^8.6.2"
+  }
+}

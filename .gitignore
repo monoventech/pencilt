@@ -1,0 +1,71 @@
+# Dependencies
+node_modules/
+.bun/
+.claude/
+
+# Build outputs
+dist/
+build/
+.svelte-kit/
+.output/
+.vercel/
+.netlify/
+
+# Turbo
+.turbo/
+
+# Tauri
+apps/desktop/src-tauri/target/
+*.key
+*.key.pub
+
+# Capacitor
+apps/mobile/ios/
+apps/mobile/android/
+
+# Laravel / Backend
+backend/vendor/
+backend/node_modules/
+backend/public/build/
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+backend/storage/framework/cache/data/
+backend/storage/framework/sessions/
+backend/storage/framework/views/
+backend/bootstrap/cache/
+backend/.env
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Logs
+*.log
+npm-debug.log*
+bun-debug.log*
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Misc
+*.tsbuildinfo
+*.d.ts.map
+
+# Playwright
+test-results/
+playwright-report/

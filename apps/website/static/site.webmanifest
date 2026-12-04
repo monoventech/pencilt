@@ -1,0 +1,12 @@
+{
+  "name": "Pencilt",
+  "short_name": "Pencilt",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#fefcf8",
+  "background_color": "#fefcf8",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
